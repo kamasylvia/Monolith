@@ -1,9 +1,10 @@
 name: Sync upstream
 
-# 定时把上游 one-ea/Monolith 的 main/dev/tags 同步到本 fork（origin）
-# 和 Azure DevOps（azure）。fork 侧用 merge（GitHub 官方 Sync fork 同语义：
-# 能快进就快进，有分叉就合 commit）；azure 侧只做 fast-forward。
-# 任何冲突/分叉直接失败告警，绝不 force-push。
+# 上游 one-ea/Monolith → fork + Azure DevOps 定时同步。
+# 分支政策：main 永远是上游的纯镜像（ff-only，失败即告警）；
+# fork 私有内容（mcp-server、本 workflow 等）只进 dev，用 merge 跟随上游。
+# 绝不 force-push。
+
 on:
   schedule:
     - cron: "0 18 * * *" # 每天 02:00 Beijing
@@ -23,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          token: ${{ secrets.GH_SYNC_PAT }} # 需含 workflow  scope；GITHUB_TOKEN 推不了 workflow 文件
+          token: ${{ secrets.GH_SYNC_PAT }} # 含 workflow scope；GITHUB_TOKEN 推不了 workflow 文件
 
       - name: Fetch upstream
         run: |
@@ -32,22 +33,22 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      # origin 经 GH_SYNC_PAT 推送。如 main/dev 开了分支保护，该 PAT 还需 bypass 权限。
-      - name: Merge upstream into origin (fast-forward when possible)
+      - name: Mirror upstream/main to origin/main (fast-forward only)
         run: |
-          git checkout main
-          git merge --no-edit upstream/main
-          git push origin main
+          git push origin upstream/main:refs/heads/main
+
+      - name: Merge upstream into origin/dev
+        run: |
           git checkout -B dev origin/dev
           git merge --no-edit upstream/dev
           git push origin dev
           git push origin --tags
 
-      - name: Push main/dev to Azure (fast-forward only)
+      - name: Mirror to Azure (fast-forward only)
         env:
           AZURE_GIT_PAT: ${{ secrets.AZURE_GIT_PAT }}
         run: |
           git remote add azure "https://kamasylvia:${AZURE_GIT_PAT}@dev.azure.com/kamasylvia/Monolith/_git/Monolith"
-          git push azure main:refs/heads/main
-          git push azure dev:refs/heads/dev
+          git push azure upstream/main:refs/heads/main
+          git push azure origin/dev:refs/heads/dev
           git push azure --tags
