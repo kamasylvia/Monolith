@@ -24,6 +24,7 @@ import {
   verifyPassword,
 } from "./security/password";
 import { secretEquals } from "./security/secret-compare";
+import { handleMcp } from "./mcp";
 import {
   createUnlockToken,
   getUnlockSecret,
@@ -44,7 +45,7 @@ import {
 } from "@monolith/seo-core";
 
 /* ── 类型定义 ──────────────────────────────── */
-type Bindings = {
+export type Bindings = {
   DB: D1Database;
   BUCKET: R2Bucket;
   AE?: AnalyticsEngineDataset; // Cloudflare Analytics Engine（CF 专属，可选）
@@ -64,7 +65,7 @@ type Bindings = {
   CLOUDFLARE_API_TOKEN?: string; // AE GraphQL 查询用（需要 Account Analytics:Read 权限）
   CLOUDFLARE_ZONE_ID?: string; // 可选：锁变更后清理区域缓存
   ANALYTICS_WEBSITE_WHITELIST?: string; // 站点白名单，格式: domain1|domain2 (空=放行所有)
-  UNLOCK_SECRET?: string; // 解锁 token 独立签名密钥（缺省时从 JWT_SECRET 派生域分离 key）
+  MCP_API_TOKEN?: string; // MCP 专属不过期 token（缺省则只走 JWT）
   UNLOCK_PBKDF2_ITERATIONS?: string; // 访问密码 PBKDF2 迭代次数
   UNLOCK_TTL_HOURS?: string; // 解锁凭证有效期（1-168 小时）
 };
@@ -2054,6 +2055,9 @@ app.get("/api/auth/me", async (c) => {
   }
 });
 
+/* ── MCP（Streamable HTTP，无状态；只认 MCP_API_TOKEN）────── */
+app.all("/mcp", (c) => handleMcp(c));
+
 /* ── 管理 API（需要认证）─────────────────── */
 
 // JWT 鉴权中间件
@@ -2062,8 +2066,15 @@ app.use("/api/admin/*", async (c, next) => {
   if (!authHeader?.startsWith("Bearer ")) {
     return c.json({ error: "未认证" }, 401);
   }
+  const bearer = authHeader.slice(7);
+  // MCP 专属不过期 token：与 JWT 并列，缺省未配置时无影响
+  if (c.env.MCP_API_TOKEN && await secretEquals(bearer, c.env.MCP_API_TOKEN)) {
+    c.set("jwtPayload", { sub: "admin", scope: "admin", exp: 4102444800 });
+    await next();
+    return;
+  }
   try {
-    const payload = await verify(authHeader.slice(7), c.env.JWT_SECRET, "HS256");
+    const payload = await verify(bearer, c.env.JWT_SECRET, "HS256");
     if (payload.sub !== "admin") return c.json({ error: "认证无效或已过期", code: "admin_unauthorized" }, 401);
     if (payload.scope !== undefined && payload.scope !== "admin") {
       return c.json({ error: "认证无效或已过期", code: "admin_unauthorized" }, 401);

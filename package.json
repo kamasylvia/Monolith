@@ -5,7 +5,8 @@
   "workspaces": [
     "client",
     "server",
-    "packages/*"
+    "packages/*",
+    "mcp-server"
   ],
   "scripts": {
     "setup:local": "npm ci",

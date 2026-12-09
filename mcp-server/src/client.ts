@@ -21,18 +21,26 @@ function parseJwt(token: string) {
   }
 }
 
+/** 按请求覆盖配置（Workers 场景：无 process.env，调用方逐请求注入） */
+export type ClientOverrides = { apiUrl?: string; bearer?: string };
+let overrides: ClientOverrides | null = null;
+export function setClientOverrides(o: ClientOverrides | null): void {
+  overrides = o;
+  cachedToken = null;
+}
+
 /** 从环境变量读取配置 */
 function getConfig() {
-  const apiUrl = process.env.MONOLITH_API_URL;
-  const password = process.env.MONOLITH_PASSWORD;
-
-  if (!apiUrl || !password) {
-    throw new Error(
-      "缺少环境变量 MONOLITH_API_URL 或 MONOLITH_PASSWORD，请在 MCP 配置中设置。"
-    );
+  const apiUrl = overrides?.apiUrl ?? process.env.MONOLITH_API_URL;
+  if (!apiUrl) {
+    throw new Error("缺少 MONOLITH_API_URL（环境变量或逐请求覆盖）。");
   }
-
-  return { apiUrl: apiUrl.replace(/\/$/, ""), password };
+  // bearer 覆盖时直接透传，不需要密码登录
+  const password = process.env.MONOLITH_PASSWORD;
+  if (!overrides?.bearer && !password) {
+    throw new Error("缺少 MONOLITH_PASSWORD（环境变量），或改用逐请求 bearer 覆盖。");
+  }
+  return { apiUrl: apiUrl.replace(/\/$/, ""), password: password ?? "" };
 }
 
 /** 登录获取 JWT Token */
@@ -74,13 +82,22 @@ async function login(): Promise<string> {
   }
 }
 
-/** 获取有效的 Token（自动登录/续签） */
+/** 获取有效的 Token（自动登录/续签；bearer 覆盖时直接透传） */
 async function getToken(): Promise<string> {
+  if (overrides?.bearer) return overrides.bearer;
   const now = Math.floor(Date.now() / 1000);
   if (cachedToken && now < tokenExpiresAt) {
     return cachedToken;
   }
   return login();
+}
+
+/** 供 multipart 等直调 fetch 的工具复用同一套配置/认证 */
+export function getConfiguredApiUrl(): string {
+  return getConfig().apiUrl;
+}
+export async function getAuthBearer(): Promise<string> {
+  return getToken();
 }
 
 /** 通用请求方法 */

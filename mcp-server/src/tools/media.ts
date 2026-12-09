@@ -4,7 +4,7 @@
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { apiRequest } from "../client.js";
+import { apiRequest, getConfiguredApiUrl, getAuthBearer } from "../client.js";
 
 export function registerMediaTools(server: McpServer) {
   // ── 列出媒体库 ──
@@ -38,9 +38,9 @@ export function registerMediaTools(server: McpServer) {
       contentType: z.string().default("application/octet-stream").describe("MIME 类型"),
     },
     async ({ filename, base64Content, contentType }) => {
-      // 将 base64 转为二进制并通过 multipart 上传
-      const { apiUrl, password: _ } = getConfigForUpload();
-      const token = await getTokenForUpload();
+      // 将 base64 转为二进制并通过 multipart 上传（认证走统一覆盖配置）
+      const apiUrl = getConfiguredApiUrl();
+      const token = await getAuthBearer();
 
       const buffer = Buffer.from(base64Content, "base64");
       const blob = new Blob([buffer], { type: contentType });
@@ -111,30 +111,4 @@ export function registerMediaTools(server: McpServer) {
       };
     }
   );
-}
-
-// ── 上传专用：需要直接访问 config 和 token ──
-function getConfigForUpload() {
-  const apiUrl = process.env.MONOLITH_API_URL?.replace(/\/$/, "") || "";
-  const password = process.env.MONOLITH_PASSWORD || "";
-  return { apiUrl, password };
-}
-
-let _uploadToken: string | null = null;
-let _uploadTokenExp = 0;
-
-async function getTokenForUpload(): Promise<string> {
-  const now = Math.floor(Date.now() / 1000);
-  if (_uploadToken && now < _uploadTokenExp) return _uploadToken;
-
-  const { apiUrl, password } = getConfigForUpload();
-  const res = await fetch(`${apiUrl}/api/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ password }),
-  });
-  const data = (await res.json()) as { token: string };
-  _uploadToken = data.token;
-  _uploadTokenExp = now + 7 * 24 * 3600 - 3600;
-  return _uploadToken;
 }

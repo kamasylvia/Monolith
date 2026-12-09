@@ -24,7 +24,9 @@
     "@monolith/seo-core": "2.7.0",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",
-    "postgres": "^3.4.9"
+    "postgres": "^3.4.9",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260630.1",
