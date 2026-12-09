@@ -67,5 +67,9 @@
       "glob": "14.0.6"
     },
     "ws": "8.23.1"
+  },
+  "allowScripts": {
+    "workerd@1.20261019.1": true,
+    "fsevents@2.3.3": true
   }
 }
