@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.0](https://github.com/kamasylvia/Monolith/compare/v2.10.0...v2.11.0) (2026-12-09)
+
+
+### ✨ Features
+
+* **mcp:** revive mcp-server from pre-extract history ([694ba0e](https://github.com/kamasylvia/Monolith/commit/694ba0ea8ca0e328478d944e5e9f83773aa839c7))
+
 ## [2.10.0](https://github.com/one-ea/Monolith/compare/v2.9.0...v2.10.0) (2026-12-08)
 
 
