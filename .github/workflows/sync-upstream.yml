@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  workflows: write # 同步的 tag 对象含 workflow 文件变更时推送所需
 
 concurrency:
   group: sync-upstream
