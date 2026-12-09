@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: write
-  workflows: write # 同步的 tag 对象含 workflow 文件变更时推送所需
 
 concurrency:
   group: sync-upstream
@@ -24,6 +23,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          token: ${{ secrets.GH_SYNC_PAT }} # 需含 workflow  scope；GITHUB_TOKEN 推不了 workflow 文件
 
       - name: Fetch upstream
         run: |
@@ -32,8 +32,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      # origin 用 GITHUB_TOKEN 直推。如 main/dev 开了分支保护导致 403，
-      # 改用有 bypass 权限的 PAT（GH_SYNC_PAT）替换此 step 的认证。
+      # origin 经 GH_SYNC_PAT 推送。如 main/dev 开了分支保护，该 PAT 还需 bypass 权限。
       - name: Merge upstream into origin (fast-forward when possible)
         run: |
           git checkout main
