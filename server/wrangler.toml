@@ -28,14 +28,10 @@ migrations_dir = "src/migrations"
 binding = "BUCKET"
 bucket_name = "monolith-assets"
 
-# Analytics Engine 数据集绑定（CF 专属增强分析模块）
-# 首次部署前需在 Cloudflare Dashboard 启用 Analytics Engine；错误码 10089 表示账户未开通。
-# 不需要 AE 增强分析时可整段注释；运行时 /api/track 会静默返回 204，不影响其他功能。
-# 灵感来源: HanAnalytics (MIT) — https://github.com/uxiaohan/HanAnalytics
-# 仅在 Cloudflare 部署时生效，Turso/PG 后端会自动跳过 AE 写入与查询
-[[analytics_engine_datasets]]
-binding = "AE"
-dataset = "monolith_analytics"
+# fork dev：本账户未开通 Analytics Engine（10089），先注释；/api/track 静默 204，需增强分析时去 Dashboard 开通后恢复
+# [[analytics_engine_datasets]]
+# binding = "AE"
+# dataset = "monolith_analytics"
 
 # 定时触发器 (每 1 分钟执行一次)
 [triggers]
