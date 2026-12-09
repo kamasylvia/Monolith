@@ -29,14 +29,26 @@ export function setClientOverrides(o: ClientOverrides | null): void {
   cachedToken = null;
 }
 
+/** 运行环境变量（node / Workers 均可，无需 @types/node） */
+function readEnv(name: string): string | undefined {
+  const g: unknown = globalThis;
+  if (typeof g !== "object" || g === null || !("process" in g)) return undefined;
+  const proc: unknown = g.process;
+  if (typeof proc !== "object" || proc === null || !("env" in proc)) return undefined;
+  const envVars: unknown = proc.env;
+  if (typeof envVars !== "object" || envVars === null || !(name in envVars)) return undefined;
+  const value: unknown = (envVars as Record<string, unknown>)[name];
+  return typeof value === "string" ? value : undefined;
+}
+
 /** 从环境变量读取配置 */
 function getConfig() {
-  const apiUrl = overrides?.apiUrl ?? process.env.MONOLITH_API_URL;
+  const apiUrl = overrides?.apiUrl ?? readEnv("MONOLITH_API_URL");
   if (!apiUrl) {
     throw new Error("缺少 MONOLITH_API_URL（环境变量或逐请求覆盖）。");
   }
   // bearer 覆盖时直接透传，不需要密码登录
-  const password = process.env.MONOLITH_PASSWORD;
+  const password = readEnv("MONOLITH_PASSWORD");
   if (!overrides?.bearer && !password) {
     throw new Error("缺少 MONOLITH_PASSWORD（环境变量），或改用逐请求 bearer 覆盖。");
   }

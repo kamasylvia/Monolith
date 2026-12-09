@@ -78,7 +78,7 @@ type Variables = {
 };
 
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
-type AppContext = Context<{ Bindings: Bindings; Variables: Variables }>;
+export type AppContext = Context<{ Bindings: Bindings; Variables: Variables }>;
 
 /* ── 全局中间件 ────────────────────────────── */
 app.use("*", cors({

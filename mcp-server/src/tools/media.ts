@@ -42,8 +42,8 @@ export function registerMediaTools(server: McpServer) {
       const apiUrl = getConfiguredApiUrl();
       const token = await getAuthBearer();
 
-      const buffer = Buffer.from(base64Content, "base64");
-      const blob = new Blob([buffer], { type: contentType });
+      const binary = Uint8Array.from(atob(base64Content), (ch) => ch.charCodeAt(0));
+      const blob = new Blob([binary], { type: contentType });
 
       const formData = new FormData();
       formData.append("file", blob, filename);

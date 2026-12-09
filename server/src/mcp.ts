@@ -7,7 +7,7 @@
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import type { Context } from "hono";
+import type { AppContext } from "./index.js";
 import { registerPostTools } from "../../mcp-server/src/tools/posts.js";
 import { registerCommentTools } from "../../mcp-server/src/tools/comments.js";
 import { registerMediaTools } from "../../mcp-server/src/tools/media.js";
@@ -18,7 +18,6 @@ import { registerTaxonomyTools } from "../../mcp-server/src/tools/taxonomy.js";
 import { registerBackupTools } from "../../mcp-server/src/tools/backup.js";
 import { setClientOverrides } from "../../mcp-server/src/client.js";
 import { secretEquals } from "./security/secret-compare.js";
-import type { Bindings } from "./index.js";
 
 function buildServer(): McpServer {
   const server = new McpServer(
@@ -36,7 +35,7 @@ function buildServer(): McpServer {
   return server;
 }
 
-export async function handleMcp(c: Context<{ Bindings: Bindings }>): Promise<Response> {
+export async function handleMcp(c: AppContext): Promise<Response> {
   const authHeader = c.req.header("Authorization");
   const token = c.env.MCP_API_TOKEN;
   if (!token || !authHeader?.startsWith("Bearer ") || !(await secretEquals(authHeader.slice(7), token))) {

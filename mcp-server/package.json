@@ -7,14 +7,20 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "check": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.1",
+    "@modelcontextprotocol/sdk": "^1.29.0",
     "zod": "^3.25.1"
   },
   "devDependencies": {
     "typescript": "^5.8.3",
-    "@types/node": "^20.17.57"
+    "@types/node": "^20.17.57",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.58.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-security": "^4.2.1"
   }
 }
