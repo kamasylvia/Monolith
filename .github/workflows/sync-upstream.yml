@@ -1,8 +1,9 @@
 name: Sync upstream
 
 # 定时把上游 one-ea/Monolith 的 main/dev/tags 同步到本 fork（origin）
-# 和 Azure DevOps（azure）。只做 fast-forward，任何分叉直接失败告警，
-# 绝不 force-push。
+# 和 Azure DevOps（azure）。fork 侧用 merge（GitHub 官方 Sync fork 同语义：
+# 能快进就快进，有分叉就合 commit）；azure 侧只做 fast-forward。
+# 任何冲突/分叉直接失败告警，绝不 force-push。
 on:
   schedule:
     - cron: "0 18 * * *" # 每天 02:00 Beijing
@@ -27,13 +28,19 @@ jobs:
         run: |
           git remote add upstream https://github.com/one-ea/Monolith.git
           git fetch upstream main dev --tags
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       # origin 用 GITHUB_TOKEN 直推。如 main/dev 开了分支保护导致 403，
       # 改用有 bypass 权限的 PAT（GH_SYNC_PAT）替换此 step 的认证。
-      - name: Push main/dev to origin (fast-forward only)
+      - name: Merge upstream into origin (fast-forward when possible)
         run: |
-          git push origin upstream/main:refs/heads/main
-          git push origin upstream/dev:refs/heads/dev
+          git checkout main
+          git merge --no-edit upstream/main
+          git push origin main
+          git checkout dev
+          git merge --no-edit upstream/dev
+          git push origin dev
           git push origin --tags
 
       - name: Push main/dev to Azure (fast-forward only)
@@ -41,6 +48,6 @@ jobs:
           AZURE_GIT_PAT: ${{ secrets.AZURE_GIT_PAT }}
         run: |
           git remote add azure "https://kamasylvia:${AZURE_GIT_PAT}@dev.azure.com/kamasylvia/Monolith/_git/Monolith"
-          git push azure upstream/main:refs/heads/main
-          git push azure upstream/dev:refs/heads/dev
+          git push azure main:refs/heads/main
+          git push azure dev:refs/heads/dev
           git push azure --tags
