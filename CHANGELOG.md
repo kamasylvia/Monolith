@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.11.0](https://github.com/kamasylvia/Monolith/compare/v2.10.0...v2.11.0) (2026-12-15)
+
+
+### ✨ Features
+
+* **mcp:** revive mcp-server from pre-extract history ([694ba0e](https://github.com/kamasylvia/Monolith/commit/694ba0ea8ca0e328478d944e5e9f83773aa839c7))
+* **mcp:** unlimited token and Workers-hosted endpoint ([4794598](https://github.com/kamasylvia/Monolith/commit/4794598bb5c566a956dd92512584885f1e531bc2))
+
+
+### 🐛 Bug Fixes
+
+* **mcp:** pin SDK 1.29 and harden Workers types ([2c25052](https://github.com/kamasylvia/Monolith/commit/2c250524503ae55bb344bd641b8e449d47b3202d))
+
 ## [2.10.0](https://github.com/one-ea/Monolith/compare/v2.9.0...v2.10.0) (2026-12-08)
 
 
